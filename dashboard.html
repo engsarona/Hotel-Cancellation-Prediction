@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hotel Booking Analytics Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --navy:#0B2545;
+    --teal:#1C7293;
+    --seafoam:#5FB4A2;
+    --gold:#D9A441;
+    --bg:#F5F7FA;
+    --card:#FFFFFF;
+    --text:#16233B;
+    --muted:#6B7A90;
+    --danger:#C2492C;
+    --border:#E4E9F0;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1240px;margin:0 auto;padding:36px 28px 60px;}
+  header{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    margin-bottom:28px;flex-wrap:wrap;gap:16px;
+    border-bottom:1px solid var(--border);
+    padding-bottom:22px;
+  }
+  .brand-eyebrow{
+    font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);
+    font-weight:600;margin-bottom:6px;
+  }
+  h1{
+    font-family:'Cormorant Garamond',serif;
+    font-weight:700;
+    font-size:38px;
+    margin:0;
+    color:var(--navy);
+    line-height:1.1;
+  }
+  .subtitle{color:var(--muted);font-size:14px;margin-top:6px;}
+  .controls{display:flex;gap:8px;align-items:center;}
+  .controls label{font-size:12px;color:var(--muted);margin-right:4px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;}
+  select{
+    font-family:'Inter',sans-serif;
+    padding:9px 14px;border-radius:8px;border:1px solid var(--border);
+    background:var(--card);color:var(--text);font-size:14px;font-weight:500;
+    cursor:pointer;
+  }
+  .kpi-grid{
+    display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:26px;
+  }
+  .kpi{
+    background:var(--card);border-radius:14px;padding:20px 18px;
+    border:1px solid var(--border);
+    box-shadow:0 1px 2px rgba(11,37,69,0.04);
+  }
+  .kpi .label{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-bottom:10px;}
+  .kpi .value{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:700;color:var(--navy);}
+  .kpi .value.danger{color:var(--danger);}
+  .kpi .sub{font-size:12px;color:var(--muted);margin-top:4px;}
+  .grid{
+    display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-bottom:18px;
+  }
+  .grid3{
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:18px;
+  }
+  .card{
+    background:var(--card);border-radius:14px;border:1px solid var(--border);
+    padding:22px 22px 14px;box-shadow:0 1px 2px rgba(11,37,69,0.04);
+  }
+  .card h3{
+    font-size:14px;font-weight:600;color:var(--navy);margin:0 0 4px;
+  }
+  .card .note{font-size:11.5px;color:var(--muted);margin-bottom:14px;}
+  .chart-box{position:relative;height:230px;}
+  .chart-box.tall{height:280px;}
+  footer{
+    margin-top:30px;padding-top:18px;border-top:1px solid var(--border);
+    font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  }
+  @media (max-width:1000px){
+    .kpi-grid{grid-template-columns:repeat(2,1fr);}
+    .grid{grid-template-columns:1fr;}
+    .grid3{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand-eyebrow">Reservations &amp; Revenue</div>
+      <h1>Hotel Booking Analytics</h1>
+      <div class="subtitle">25,811 reservations · Jul 2017 &ndash; Dec 2018 · booking, pricing &amp; cancellation performance</div>
+    </div>
+    <div class="controls">
+      <label for="yearFilter">Year</label>
+      <select id="yearFilter">
+        <option value="all">All years</option>
+        <option value="2017">2017</option>
+        <option value="2018">2018</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Bookings &amp; Cancellation Rate by Arrival Month</h3>
+      <div class="note">Volume (bars) vs. share of bookings later cancelled (line)</div>
+      <div class="chart-box tall"><canvas id="monthlyChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Cancellation Rate by Booking Lead Time</h3>
+      <div class="note">Days between booking and arrival</div>
+      <div class="chart-box tall"><canvas id="leadChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="card">
+      <h3>Meal Plan Mix</h3>
+      <div class="note">Share of bookings</div>
+      <div class="chart-box"><canvas id="mealChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Cancellation Rate by Special Requests</h3>
+      <div class="note">More requests, more commitment</div>
+      <div class="chart-box"><canvas id="srChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Room Rate Distribution</h3>
+      <div class="note">Avg. price per room (top 1% trimmed for readability)</div>
+      <div class="chart-box"><canvas id="priceChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="card">
+      <h3>Repeat Guests</h3>
+      <div class="note">Cancellation rate: new vs. returning</div>
+      <div class="chart-box" style="height:190px"><canvas id="repChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Parking Requested</h3>
+      <div class="note">Cancellation rate by parking flag</div>
+      <div class="chart-box" style="height:190px"><canvas id="parkChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>What drives cancellations</h3>
+      <div class="note" style="margin-bottom:10px">Read from the charts above</div>
+      <div style="font-size:12.5px;line-height:1.65;color:var(--text)">
+        <div style="margin-bottom:8px;"><b style="color:var(--navy)">Lead time</b> is the strongest signal &mdash; bookings made 180+ days out cancel at roughly 8&times; the rate of last-week bookings.</div>
+        <div style="margin-bottom:8px;"><b style="color:var(--navy)">Special requests</b> and <b style="color:var(--navy)">parking</b> correlate with follow-through: guests who ask for something specific rarely cancel.</div>
+        <div><b style="color:var(--navy)">Repeat guests</b> almost never cancel (about 1%), vs. ~29% for first-timers.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Source: HotelData.xlsx &middot; 25,811 rows, 16 fields &middot; cleaned &amp; aggregated with pandas</span>
+    <span>Generated by Claude &middot; interactive filters recompute all charts client-side</span>
+  </footer>
+</div>
+
+<script>
+const DATA = {"all": {"kpis": {"total_bookings": 25811, "cancel_rate": 28.2, "avg_price": 105.75, "avg_lead_time": 65.5, "repeat_guest_rate": 3.3, "total_est_revenue": 5653100.0}, "monthly": [{"arrival_month": 1, "bookings": 774, "cancel_rate": 0.020671834625323, "avg_price": 74.82390180878552, "month_name": "Jan"}, {"arrival_month": 2, "bookings": 1314, "cancel_rate": 0.21689497716894976, "avg_price": 82.76134703196347, "month_name": "Feb"}, {"arrival_month": 3, "bookings": 1978, "cancel_rate": 0.27401415571284127, "avg_price": 92.20941354903944, "month_name": "Mar"}, {"arrival_month": 4, "bookings": 2022, "cancel_rate": 0.30909990108803165, "avg_price": 105.46100395647873, "month_name": "Apr"}, {"arrival_month": 5, "bookings": 1832, "cancel_rate": 0.3116812227074236, "avg_price": 118.46949235807861, "month_name": "May"}, {"arrival_month": 6, "bookings": 1824, "cancel_rate": 0.31414473684210525, "avg_price": 114.04325657894736, "month_name": "Jun"}, {"arrival_month": 7, "bookings": 2274, "cancel_rate": 0.3970976253298153, "avg_price": 114.78795514511873, "month_name": "Jul"}, {"arrival_month": 8, "bookings": 3042, "cancel_rate": 0.3938198553583169, "avg_price": 116.48250821827745, "month_name": "Aug"}, {"arrival_month": 9, "bookings": 3021, "cancel_rate": 0.2823568354849388, "avg_price": 119.6012843429328, "month_name": "Sep"}, {"arrival_month": 10, "bookings": 3161, "cancel_rate": 0.2761784245491933, "avg_price": 109.06624485922177, "month_name": "Oct"}, {"arrival_month": 11, "bookings": 2186, "cancel_rate": 0.22415370539798718, "avg_price": 91.78572278133578, "month_name": "Nov"}, {"arrival_month": 12, "bookings": 2383, "cancel_rate": 0.14267729752412925, "avg_price": 92.33014267729753, "month_name": "Dec"}], "meal": [{"type_of_meal_plan": "Meal Plan 1", "bookings": 20265, "cancel_rate": 0.27140389834690354}, {"type_of_meal_plan": "Meal Plan 2", "bookings": 1078, "cancel_rate": 0.34137291280148424}, {"type_of_meal_plan": "Meal Plan 3", "bookings": 5, "cancel_rate": 0.2}, {"type_of_meal_plan": "Not Selected", "bookings": 4463, "cancel_rate": 0.3136903428187318}], "lead": [{"lead_bucket": "0-7", "bookings": 5059, "cancel_rate": 0.07827633919746986}, {"lead_bucket": "8-30", "bookings": 5468, "cancel_rate": 0.19659839063643014}, {"lead_bucket": "31-90", "bookings": 8153, "cancel_rate": 0.27450018398135656}, {"lead_bucket": "91-180", "bookings": 5141, "cancel_rate": 0.42890488231861507}, {"lead_bucket": "180+", "bookings": 1990, "cancel_rate": 0.6809045226130653}], "sr": [{"no_of_special_requests": 0, "bookings": 11837, "cancel_rate": 0.40280476472079074}, {"no_of_special_requests": 1, "bookings": 9447, "cancel_rate": 0.20853180903990684}, {"no_of_special_requests": 2, "bookings": 3847, "cancel_rate": 0.13802963348063427}, {"no_of_special_requests": 3, "bookings": 601, "cancel_rate": 0.0}, {"no_of_special_requests": 4, "bookings": 73, "cancel_rate": 0.0}, {"no_of_special_requests": 5, "bookings": 6, "cancel_rate": 0.0}], "rep": [{"repeated_guest": 0, "bookings": 24959, "cancel_rate": 0.2908770383428823}, {"repeated_guest": 1, "bookings": 852, "cancel_rate": 0.01056338028169014}], "park": [{"required_car_parking_space": 0, "bookings": 24716, "cancel_rate": 0.2897313481145816}, {"required_car_parking_space": 1, "bookings": 1095, "cancel_rate": 0.09863013698630137}], "price_hist": {"edges": [0.0, 22.0, 43.0, 65.0, 86.0, 108.0, 129.0, 151.0, 172.0, 194.0, 216.0], "counts": [73, 99, 1083, 6350, 6844, 4835, 3240, 1575, 634, 613]}}, "2017": {"kpis": {"total_bookings": 3859, "cancel_rate": 11.6, "avg_price": 90.09, "avg_lead_time": 37.7, "repeat_guest_rate": 3.68, "total_est_revenue": 917433.0}, "monthly": [{"arrival_month": 7, "bookings": 169, "cancel_rate": 0.6568047337278107, "avg_price": 73.60449704142012, "month_name": "Jul"}, {"arrival_month": 8, "bookings": 635, "cancel_rate": 0.1826771653543307, "avg_price": 89.64995275590552, "month_name": "Aug"}, {"arrival_month": 9, "bookings": 956, "cancel_rate": 0.1108786610878661, "avg_price": 103.9652719665272, "month_name": "Sep"}, {"arrival_month": 10, "bookings": 976, "cancel_rate": 0.06967213114754098, "avg_price": 95.19409836065574, "month_name": "Oct"}, {"arrival_month": 11, "bookings": 455, "cancel_rate": 0.05714285714285714, "avg_price": 72.52136263736264, "month_name": "Nov"}, {"arrival_month": 12, "bookings": 668, "cancel_rate": 0.03293413173652695, "avg_price": 79.34389221556886, "month_name": "Dec"}], "meal": [{"type_of_meal_plan": "Meal Plan 1", "bookings": 3333, "cancel_rate": 0.11941194119411941}, {"type_of_meal_plan": "Meal Plan 2", "bookings": 213, "cancel_rate": 0.1643192488262911}, {"type_of_meal_plan": "Meal Plan 3", "bookings": 1, "cancel_rate": 1.0}, {"type_of_meal_plan": "Not Selected", "bookings": 312, "cancel_rate": 0.04807692307692308}], "lead": [{"lead_bucket": "0-7", "bookings": 1279, "cancel_rate": 0.05160281469898358}, {"lead_bucket": "8-30", "bookings": 1121, "cancel_rate": 0.06779661016949153}, {"lead_bucket": "31-90", "bookings": 974, "cancel_rate": 0.11498973305954825}, {"lead_bucket": "91-180", "bookings": 376, "cancel_rate": 0.39361702127659576}, {"lead_bucket": "180+", "bookings": 109, "cancel_rate": 0.43119266055045874}], "sr": [{"no_of_special_requests": 0, "bookings": 1834, "cancel_rate": 0.12704471101417666}, {"no_of_special_requests": 1, "bookings": 1261, "cancel_rate": 0.1371927042030135}, {"no_of_special_requests": 2, "bookings": 666, "cancel_rate": 0.06456456456456457}, {"no_of_special_requests": 3, "bookings": 90, "cancel_rate": 0.0}, {"no_of_special_requests": 4, "bookings": 7, "cancel_rate": 0.0}, {"no_of_special_requests": 5, "bookings": 1, "cancel_rate": 0.0}], "rep": [{"repeated_guest": 0, "bookings": 3717, "cancel_rate": 0.12079634113532418}, {"repeated_guest": 1, "bookings": 142, "cancel_rate": 0.0}], "park": [{"required_car_parking_space": 0, "bookings": 3703, "cancel_rate": 0.12044288414798812}, {"required_car_parking_space": 1, "bookings": 156, "cancel_rate": 0.019230769230769232}], "price_hist": {"edges": [0.0, 20.0, 39.0, 59.0, 78.0, 98.0, 118.0, 137.0, 157.0, 176.0, 196.0], "counts": [17, 24, 178, 1098, 1006, 673, 359, 192, 70, 72]}}, "2018": {"kpis": {"total_bookings": 21952, "cancel_rate": 31.1, "avg_price": 108.5, "avg_lead_time": 70.5, "repeat_guest_rate": 3.23, "total_est_revenue": 4735667.0}, "monthly": [{"arrival_month": 1, "bookings": 774, "cancel_rate": 0.020671834625323, "avg_price": 74.82390180878552, "month_name": "Jan"}, {"arrival_month": 2, "bookings": 1314, "cancel_rate": 0.21689497716894976, "avg_price": 82.76134703196347, "month_name": "Feb"}, {"arrival_month": 3, "bookings": 1978, "cancel_rate": 0.27401415571284127, "avg_price": 92.20941354903944, "month_name": "Mar"}, {"arrival_month": 4, "bookings": 2022, "cancel_rate": 0.30909990108803165, "avg_price": 105.46100395647873, "month_name": "Apr"}, {"arrival_month": 5, "bookings": 1832, "cancel_rate": 0.3116812227074236, "avg_price": 118.46949235807861, "month_name": "May"}, {"arrival_month": 6, "bookings": 1824, "cancel_rate": 0.31414473684210525, "avg_price": 114.04325657894736, "month_name": "Jun"}, {"arrival_month": 7, "bookings": 2105, "cancel_rate": 0.37624703087885986, "avg_price": 118.09437054631829, "month_name": "Jul"}, {"arrival_month": 8, "bookings": 2407, "cancel_rate": 0.44952222683838805, "avg_price": 123.5613086830079, "month_name": "Aug"}, {"arrival_month": 9, "bookings": 2065, "cancel_rate": 0.3617433414043584, "avg_price": 126.8400387409201, "month_name": "Sep"}, {"arrival_month": 10, "bookings": 2185, "cancel_rate": 0.3684210526315789, "avg_price": 115.26268192219679, "month_name": "Oct"}, {"arrival_month": 11, "bookings": 1731, "cancel_rate": 0.268053148469093, "avg_price": 96.849433853264, "month_name": "Nov"}, {"arrival_month": 12, "bookings": 1715, "cancel_rate": 0.18542274052478133, "avg_price": 97.38834402332363, "month_name": "Dec"}], "meal": [{"type_of_meal_plan": "Meal Plan 1", "bookings": 16932, "cancel_rate": 0.30132293881407984}, {"type_of_meal_plan": "Meal Plan 2", "bookings": 865, "cancel_rate": 0.38497109826589593}, {"type_of_meal_plan": "Meal Plan 3", "bookings": 4, "cancel_rate": 0.0}, {"type_of_meal_plan": "Not Selected", "bookings": 4151, "cancel_rate": 0.33365454107443987}], "lead": [{"lead_bucket": "0-7", "bookings": 3780, "cancel_rate": 0.0873015873015873}, {"lead_bucket": "8-30", "bookings": 4347, "cancel_rate": 0.22981366459627328}, {"lead_bucket": "31-90", "bookings": 7179, "cancel_rate": 0.29614152388912107}, {"lead_bucket": "91-180", "bookings": 4765, "cancel_rate": 0.4316894018887723}, {"lead_bucket": "180+", "bookings": 1881, "cancel_rate": 0.6953748006379585}], "sr": [{"no_of_special_requests": 0, "bookings": 10003, "cancel_rate": 0.4533639908027592}, {"no_of_special_requests": 1, "bookings": 8186, "cancel_rate": 0.2195211336428048}, {"no_of_special_requests": 2, "bookings": 3181, "cancel_rate": 0.1534108770826784}, {"no_of_special_requests": 3, "bookings": 511, "cancel_rate": 0.0}, {"no_of_special_requests": 4, "bookings": 66, "cancel_rate": 0.0}, {"no_of_special_requests": 5, "bookings": 5, "cancel_rate": 0.0}], "rep": [{"repeated_guest": 0, "bookings": 21242, "cancel_rate": 0.3206383579700593}, {"repeated_guest": 1, "bookings": 710, "cancel_rate": 0.01267605633802817}], "park": [{"required_car_parking_space": 0, "bookings": 21013, "cancel_rate": 0.31956407937943176}, {"required_car_parking_space": 1, "bookings": 939, "cancel_rate": 0.11182108626198083}], "price_hist": {"edges": [0.0, 22.0, 44.0, 66.0, 88.0, 109.0, 131.0, 153.0, 175.0, 197.0, 219.0], "counts": [56, 75, 1085, 5065, 5912, 4222, 2902, 1265, 563, 512]}}};
+
+const palette = {
+  navy:'#0B2545', teal:'#1C7293', seafoam:'#5FB4A2', gold:'#D9A441', danger:'#C2492C', muted:'#B9C4D4'
+};
+
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = '#6B7A90';
+Chart.defaults.font.size = 11;
+
+let charts = {};
+
+function fmtPct(x){ return (x*100).toFixed(1) + '%'; }
+function fmtMoney(x){ return '$' + Number(x).toLocaleString(undefined,{maximumFractionDigits:0}); }
+
+function renderKPIs(d){
+  const k = d.kpis;
+  const items = [
+    {label:'Total Bookings', value:k.total_bookings.toLocaleString(), sub:'reservations in period'},
+    {label:'Cancellation Rate', value:k.cancel_rate+'%', sub:'of all bookings', danger:true},
+    {label:'Avg. Room Rate', value:'$'+k.avg_price, sub:'per night'},
+    {label:'Avg. Lead Time', value:k.avg_lead_time+' days', sub:'booking to arrival'},
+    {label:'Est. Realized Revenue', value:fmtMoney(k.total_est_revenue), sub:'completed stays only'},
+  ];
+  document.getElementById('kpiGrid').innerHTML = items.map(i => `
+    <div class="kpi">
+      <div class="label">${i.label}</div>
+      <div class="value ${i.danger?'danger':''}">${i.value}</div>
+      <div class="sub">${i.sub}</div>
+    </div>`).join('');
+}
+
+function destroyAll(){ Object.values(charts).forEach(c=>c && c.destroy()); }
+
+function renderCharts(d){
+  destroyAll();
+  const ctx = id => document.getElementById(id).getContext('2d');
+
+  charts.monthly = new Chart(ctx('monthlyChart'), {
+    data: {
+      labels: d.monthly.map(m=>m.month_name),
+      datasets: [
+        {type:'bar', label:'Bookings', data:d.monthly.map(m=>m.bookings), backgroundColor:palette.teal, borderRadius:4, order:2, yAxisID:'y'},
+        {type:'line', label:'Cancel rate', data:d.monthly.map(m=>m.cancel_rate*100), borderColor:palette.danger, backgroundColor:palette.danger, tension:.35, yAxisID:'y1', pointRadius:3, order:1}
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      plugins:{legend:{position:'bottom', labels:{boxWidth:10, usePointStyle:true}}},
+      scales:{
+        y:{beginAtZero:true, grid:{color:'#EEF1F5'}, title:{display:true,text:'Bookings'}},
+        y1:{beginAtZero:true, position:'right', grid:{display:false}, title:{display:true,text:'Cancel %'}, ticks:{callback:v=>v+'%'}}
+      }
+    }
+  });
+
+  charts.lead = new Chart(ctx('leadChart'), {
+    type:'bar',
+    data:{
+      labels:d.lead.map(l=>l.lead_bucket+' d'),
+      datasets:[{label:'Cancellation rate', data:d.lead.map(l=>l.cancel_rate*100), backgroundColor:d.lead.map((l,i)=>['#5FB4A2','#1C7293','#0B2545','#D9A441','#C2492C'][i]), borderRadius:6}]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>c.parsed.y.toFixed(1)+'%'}}},
+      scales:{y:{beginAtZero:true, grid:{color:'#EEF1F5'}, ticks:{callback:v=>v+'%'}}, x:{grid:{display:false}}}
+    }
+  });
+
+  charts.meal = new Chart(ctx('mealChart'), {
+    type:'doughnut',
+    data:{
+      labels:d.meal.map(m=>m.type_of_meal_plan),
+      datasets:[{data:d.meal.map(m=>m.bookings), backgroundColor:[palette.teal,palette.gold,palette.seafoam,palette.navy], borderWidth:2, borderColor:'#fff'}]
+    },
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:9,font:{size:10.5}}}}}
+  });
+
+  charts.sr = new Chart(ctx('srChart'), {
+    type:'bar',
+    data:{
+      labels:d.sr.map(s=>s.no_of_special_requests+' req'),
+      datasets:[{label:'Cancel rate', data:d.sr.map(s=>s.cancel_rate*100), backgroundColor:palette.navy, borderRadius:5}]
+    },
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>c.parsed.y.toFixed(1)+'%'}}},
+      scales:{y:{beginAtZero:true, grid:{color:'#EEF1F5'}, ticks:{callback:v=>v+'%'}}, x:{grid:{display:false}}}}
+  });S
+
+  const edges = d.price_hist.edges;
+  const labels = edges.slice(0,-1).map((e,i)=>'$'+Math.round(e)+'-'+Math.round(edges[i+1]));
+  charts.price = new Chart(ctx('priceChart'), {
+    type:'bar',
+    data:{labels, datasets:[{label:'Bookings', data:d.price_hist.counts, backgroundColor:palette.gold, borderRadius:4}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true, grid:{color:'#EEF1F5'}}, x:{grid:{display:false}, ticks:{maxRotation:60,minRotation:60,font:{size:9}}}}}
+  });
+
+  charts.rep = new Chart(ctx('repChart'), {
+    type:'bar',
+    data:{labels:['New guest','Repeat guest'], datasets:[{data:d.rep.map(r=>r.cancel_rate*100), backgroundColor:[palette.muted, palette.seafoam], borderRadius:6}]},
+    options:{indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>c.parsed.x.toFixed(1)+'%'}}},
+      scales:{x:{beginAtZero:true, grid:{color:'#EEF1F5'}, ticks:{callback:v=>v+'%'}}, y:{grid:{display:false}}}}
+  });
+
+  charts.park = new Chart(ctx('parkChart'), {
+    type:'bar',
+    data:{labels:['No parking req.','Parking req.'], datasets:[{data:d.park.map(p=>p.cancel_rate*100), backgroundColor:[palette.muted, palette.teal], borderRadius:6}]},
+    options:{indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>c.parsed.x.toFixed(1)+'%'}}},
+      scales:{x:{beginAtZero:true, grid:{color:'#EEF1F5'}, ticks:{callback:v=>v+'%'}}, y:{grid:{display:false}}}}
+  });
+}
+
+function update(){
+  const key = document.getElementById('yearFilter').value;
+  const d = DATA[key];
+  renderKPIs(d);
+  renderCharts(d);
+}
+
+document.getElementById('yearFilter').addEventListener('change', update);
+update();
+</script>
+</body>
+</html>
